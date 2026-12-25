@@ -107,3 +107,20 @@ def test_parse_list_objects(string_data):
         }
     }
     assert parse_string(string_data) == expected
+
+
+def test_double_quoted_escapes():
+    source = r'escaped_string: "line\twith\ttabs\nline without tabs"'
+    expected = "line\twith\ttabs\nline without tabs"
+    assert parse_string(source) == {"escaped_string": expected}
+
+
+def test_escaped_quotes_and_backslashes_in_list():
+    source = u'items:\n  - "こんにちは\\n\\"hello\\""\n  - "\\\\n"\n'
+    assert parse_string(source) == {"items": [u'こんにちは\n"hello"', r"\n"]}
+
+
+def test_keep_literal_backslashes():
+    source = "plain: a\\nb\nsingle: 'a\\nb'\nunknown: \"a\\qb\"\n"
+    expected = {"plain": r"a\nb", "single": r"a\nb", "unknown": r"a\qb"}
+    assert parse_string(source) == expected
