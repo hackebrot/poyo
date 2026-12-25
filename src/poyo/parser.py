@@ -2,6 +2,7 @@
 
 import functools
 import logging
+import re
 
 from ._nodes import Root, Section, Simple
 
@@ -30,6 +31,27 @@ from .patterns import (
 )
 
 logger = logging.getLogger(__name__)
+
+_ESCAPES = {
+    "0": "\0",
+    "a": "\a",
+    "b": "\b",
+    "t": "\t",
+    "\t": "\t",
+    "n": "\n",
+    "v": "\v",
+    "f": "\f",
+    "r": "\r",
+    "e": "\x1b",
+    " ": " ",
+    '"': '"',
+    "/": "/",
+    "\\": "\\",
+    "N": u"\x85",
+    "_": u"\xa0",
+    "L": u"\u2028",
+    "P": u"\u2029",
+}
 
 
 def log_callback(wrapped_function):
@@ -199,6 +221,13 @@ class _Parser(object):
     @log_callback
     def parse_str(self, match):
         quotes = match.group("quotes")
+        if quotes == '"':
+            # Decode once so an escaped backslash stays literal.
+            return re.sub(
+                r"\\(.)",
+                lambda m: _ESCAPES.get(m.group(1), m.group()),
+                match.group()[1:-1],
+            )
         return match.group().strip(quotes)
 
     def join_lines(self, lines, keep_newlines=False):
